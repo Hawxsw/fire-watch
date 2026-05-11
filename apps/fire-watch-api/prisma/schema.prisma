@@ -1,0 +1,88 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model FireAlert {
+  id         Int               @id @default(autoincrement())
+  inpeId     String?           @unique @map("inpe_id")
+  lat        Decimal           @db.Decimal(10, 6)
+  lon        Decimal           @db.Decimal(10, 6)
+  bioma      String?
+  municipio  String?
+  estado     String?           @db.Char(2)
+  dataHora   DateTime          @map("data_hora")
+  satelite   String?
+  frp        Decimal?          @db.Decimal(8, 2)
+  severity   Severity          @default(MEDIUM)
+  source     Source
+  aiAnalysis Json?             @map("ai_analysis")
+  reports    CommunityReport[]
+  createdAt  DateTime          @default(now()) @map("created_at")
+  updatedAt  DateTime          @updatedAt @map("updated_at")
+
+  @@map("fire_alerts")
+}
+
+model CommunityReport {
+  id          Int        @id @default(autoincrement())
+  userId      Int        @map("user_id")
+  lat         Decimal    @db.Decimal(10, 6)
+  lon         Decimal    @db.Decimal(10, 6)
+  description String
+  mediaUrls   String[]   @map("media_urls")
+  severity    Severity?
+  verified    Boolean    @default(false)
+  alertId     Int?       @map("alert_id")
+  alert       FireAlert? @relation(fields: [alertId], references: [id])
+  user        User       @relation(fields: [userId], references: [id])
+  createdAt   DateTime   @default(now()) @map("created_at")
+
+  @@map("community_reports")
+}
+
+model User {
+  id               Int               @id @default(autoincrement())
+  name             String
+  email            String            @unique
+  phone            String?
+  role             Role              @default(COMMUNITY)
+  lat              Decimal?          @db.Decimal(10, 6)
+  lon              Decimal?          @db.Decimal(10, 6)
+  notifyRadiusKm   Int               @default(50) @map("notify_radius_km")
+  passwordHash     String            @map("password_hash")
+  pushSubscription String?           @map("push_subscription")
+  reports          CommunityReport[]
+  createdAt        DateTime          @default(now()) @map("created_at")
+
+  @@map("users")
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum Source {
+  INPE
+  COMMUNITY
+  NASA
+}
+
+enum Role {
+  COMMUNITY
+  BRIGADE
+  IBAMA
+  ADMIN
+}
